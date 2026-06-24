@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Foto Produto</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #1a1a1a;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* === TELA DA CÂMARA === */
+#cameraScreen {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+#videoContainer {
+    position: relative;
+    flex: 1;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+#videoOverlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 180px;
+    background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+    pointer-events: none;
+}
+
+/* Preview da barra sobre o vídeo */
+#livePreview {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    border-radius: 20px;
+    padding: 14px 28px;
+    text-align: center;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+    min-width: 200px;
+    min-height: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+#livePreview .info-line {
+    font-size: 18px;
+    color: #fff;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+}
+#livePreview .price-line {
+    font-size: 28px;
+    color: #fff;
+    font-weight: bold;
+    margin-top: 6px;
+}
+#livePreview .placeholder {
+    color: #888;
+    font-size: 14px;
+    font-style: italic;
+}
+
+/* Controles da câmara */
+#cameraControls {
+    position: absolute;
+    bottom: 20px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    padding: 0 20px;
+}
+#shutterBtn {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    background: #fff;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+#shutterBtn:active { transform: scale(0.9); }
+#shutterBtn::after {
+    content: '';
+    display: block;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: #fff;
+    margin: 4px auto;
+    border: 2px solid #333;
+}
+#switchBtn, #galleryBtn {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* === TELA DE EDIÇÃO === */
+#editScreen {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+}
+#previewContainer {
+    flex: 1;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+#capturedImage {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* Formulário */
+#formPanel {
+    background: #222;
+    padding: 20px;
+    border-radius: 24px 24px 0 0;
+}
+#formPanel h2 {
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: #ddd;
+}
+.form-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.form-group {
+    flex: 1;
+}
+.form-group label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.form-group input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #444;
+    background: #333;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+.form-group input:focus { border-color: #4a9; }
+.form-group input::placeholder { color: #666; }
+.form-group.full { flex: 2; }
+
+/* Botões de ação */
+#actionButtons {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+.btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 14px;
+    border: none;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.btn-secondary {
+    background: #444;
+    color: #fff;
+}
+.btn-primary {
+    background: linear-gradient(135deg, #4a9, #2a7);
+    color: #fff;
+}
+.btn:active { opacity: 0.8; }
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* === TELA DE RESULTADO === */
+#resultScreen {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+    background: #1a1a1a;
+}
+#resultImage {
+    flex: 1;
+    object-fit: contain;
+    width: 100%;
+    background: #000;
+}
+#resultActions {
+    padding: 20px;
+    display: flex;
+    gap: 12px;
+}
+
+/* Canvas escondido */
+#hiddenCanvas { display: none; }
+
+/* Loading */
+#loading {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 1000;
+}
+.spinner {
+    width: 48px; height: 48px;
+    border: 4px solid #444;
+    border-top-color: #4a9;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#loading p { margin-top: 16px; color: #aaa; }
+
+/* Toast */
+#toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #333;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-size: 14px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 2000;
+}
+#toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+/* Hint */
+#hint {
+    position: absolute;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.6);
+    color: #aaa;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<!-- TELA 1: CÂMARA -->
+<div id="cameraScreen">
+    <div id="videoContainer">
+        <video id="video" autoplay playsinline></video>
+        <div id="videoOverlay"></div>
+        <div id="hint">Preencha os dados após tirar a foto</div>
+        <div id="livePreview">
+            <div class="info-line placeholder" id="liveInfo">Produto | Código | Tamanho</div>
+            <div class="price-line placeholder" id="livePrice">Preço</div>
+        </div>
+        <div id="cameraControls">
+            <button id="switchBtn" title="Mudar câmara">⟲</button>
+            <button id="shutterBtn" title="Tirar foto"></button>
+            <button id="galleryBtn" title="Galeria">🖼</button>
+        </div>
+    </div>
+</div>
+
+<!-- TELA 2: EDIÇÃO -->
+<div id="editScreen">
+    <div id="previewContainer">
+        <img id="capturedImage" alt="Preview">
+    </div>
+    <div id="formPanel">
+        <h2>✏️ Preencher Informação</h2>
+        <div class="form-row">
+            <div class="form-group full">
+                <label>Produto</label>
+                <input type="text" id="inputProduto" placeholder="Ex: Blusão" value="">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Código</label>
+                <input type="text" id="inputCodigo" placeholder="Ex: BLU001" value="">
+            </div>
+            <div class="form-group">
+                <label>Tamanho</label>
+                <input type="text" id="inputTamanho" placeholder="Ex: M" value="">
+            </div>
+            <div class="form-group">
+                <label>Preço</label>
+                <input type="text" id="inputPreco" placeholder="Ex: 200,00 MZN" value="">
+            </div>
+        </div>
+        <div id="actionButtons">
+            <button class="btn btn-secondary" id="retakeBtn">↺ Nova Foto</button>
+            <button class="btn btn-primary" id="generateBtn">✓ Gerar Imagem</button>
+        </div>
+    </div>
+</div>
+
+<!-- TELA 3: RESULTADO -->
+<div id="resultScreen">
+    <img id="resultImage" alt="Resultado">
+    <div id="resultActions">
+        <button class="btn btn-secondary" id="backBtn">↩ Editar</button>
+        <button class="btn btn-primary" id="downloadBtn">⬇ Descarregar</button>
+    </div>
+</div>
+
+<!-- Canvas escondido para processamento -->
+<canvas id="hiddenCanvas"></canvas>
+
+<!-- Loading -->
+<div id="loading">
+    <div class="spinner"></div>
+    <p>A gerar imagem...</p>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Input escondido para galeria -->
+<input type="file" id="fileInput" accept="image/*" style="display:none">
+
+<script>
+// === ELEMENTOS ===
+const video = document.getElementById('video');
+const shutterBtn = document.getElementById('shutterBtn');
+const switchBtn = document.getElementById('switchBtn');
+const galleryBtn = document.getElementById('galleryBtn');
+const fileInput = document.getElementById('fileInput');
+const cameraScreen = document.getElementById('cameraScreen');
+const editScreen = document.getElementById('editScreen');
+const resultScreen = document.getElementById('resultScreen');
+const capturedImage = document.getElementById('capturedImage');
+const resultImage = document.getElementById('resultImage');
+const retakeBtn = document.getElementById('retakeBtn');
+const generateBtn = document.getElementById('generateBtn');
+const backBtn = document.getElementById('backBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const hiddenCanvas = document.getElementById('hiddenCanvas');
+const loading = document.getElementById('loading');
+const toast = document.getElementById('toast');
+const liveInfo = document.getElementById('liveInfo');
+const livePrice = document.getElementById('livePrice');
+
+// Inputs
+const inputProduto = document.getElementById('inputProduto');
+const inputCodigo = document.getElementById('inputCodigo');
+const inputTamanho = document.getElementById('inputTamanho');
+const inputPreco = document.getElementById('inputPreco');
+
+// === ESTADO ===
+let currentStream = null;
+let facingMode = 'environment';
+let capturedDataUrl = null;
+let finalDataUrl = null;
+
+// === INICIAR CÂMARA ===
+async function startCamera() {
+    try {
+        if (currentStream) {
+            currentStream.getTracks().forEach(t => t.stop());
+        }
+        const constraints = {
+            video: {
+                facingMode: facingMode,
+                width: { ideal: 1920 },
+                height: { ideal: 1080 }
+            }
+        };
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        currentStream = stream;
+        video.srcObject = stream;
+    } catch (err) {
+        showToast('Erro ao aceder à câmara: ' + err.message);
+        console.error(err);
+    }
+}
+
+// === TIRAR FOTO ===
+function takePhoto() {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext('2d');
+
+    if (facingMode === 'user') {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+    }
+
+    ctx.drawImage(video, 0, 0);
+    capturedDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+    capturedImage.src = capturedDataUrl;
+
+    cameraScreen.style.display = 'none';
+    editScreen.style.display = 'flex';
+}
+
+// === GERAR IMAGEM FINAL ===
+function generateFinalImage() {
+    const produto = inputProduto.value.trim();
+    const codigo = inputCodigo.value.trim();
+    const tamanho = inputTamanho.value.trim();
+    const preco = inputPreco.value.trim();
+
+    // Validar se tem pelo menos um campo preenchido
+    if (!produto && !codigo && !tamanho && !preco) {
+        showToast('Preencha pelo menos um campo!');
+        return;
+    }
+
+    loading.style.display = 'flex';
+
+    setTimeout(() => {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = hiddenCanvas;
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+
+            ctx.drawImage(img, 0, 0);
+
+            // Construir texto da info (apenas campos preenchidos)
+            const parts = [];
+            if (produto) parts.push(produto);
+            if (codigo) parts.push(codigo);
+            if (tamanho) parts.push(tamanho);
+            const infoText = parts.join(' | ');
+
+            // Configurações da barra
+            const paddingX = Math.round(canvas.width * 0.04);
+            const paddingY = Math.round(canvas.width * 0.025);
+            const lineGap = Math.round(canvas.width * 0.015);
+            const fontSizeInfo = Math.round(canvas.width * 0.04);
+            const fontSizePrice = Math.round(canvas.width * 0.055);
+            const borderRadius = Math.round(canvas.width * 0.025);
+            const bottomMargin = Math.round(canvas.height * 0.04);
+
+            // Medir texto
+            ctx.font = `${fontSizeInfo}px sans-serif`;
+            const twInfo = infoText ? ctx.measureText(infoText).width : 0;
+            const thInfo = fontSizeInfo;
+
+            ctx.font = `bold ${fontSizePrice}px sans-serif`;
+            const twPrice = preco ? ctx.measureText(preco).width : 0;
+            const thPrice = fontSizePrice;
+
+            const maxWidth = Math.max(twInfo, twPrice);
+            if (maxWidth === 0) {
+                loading.style.display = 'none';
+                showToast('Nada para adicionar!');
+                return;
+            }
+
+            const barWidth = maxWidth + paddingX * 2;
+            const totalTextHeight = (infoText ? thInfo : 0) + (infoText && preco ? lineGap : 0) + (preco ? thPrice : 0);
+            const barHeight = totalTextHeight + paddingY * 2;
+
+            const barX = (canvas.width - barWidth) / 2;
+            const barY = canvas.height - barHeight - bottomMargin;
+
+            // Desenhar barra arredondada
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
+            roundRect(ctx, barX, barY, barWidth, barHeight, borderRadius);
+            ctx.fill();
+            ctx.restore();
+
+            const cx = barX + barWidth / 2;
+            let currentY = barY + paddingY;
+
+            // Linha 1: Info
+            if (infoText) {
+                ctx.font = `${fontSizeInfo}px sans-serif`;
+                ctx.fillStyle = '#ffffff';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(infoText, cx, currentY + thInfo/2);
+                currentY += thInfo;
+            }
+
+            // Linha 2: Preço
+            if (preco) {
+                if (infoText) currentY += lineGap;
+                ctx.font = `bold ${fontSizePrice}px sans-serif`;
+                ctx.fillText(preco, cx, currentY + thPrice/2);
+            }
+
+            finalDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+            resultImage.src = finalDataUrl;
+
+            loading.style.display = 'none';
+            editScreen.style.display = 'none';
+            resultScreen.style.display = 'flex';
+        };
+        img.src = capturedDataUrl;
+    }, 100);
+}
+
+// === DESENHAR RETÂNGULO ARREDONDADO ===
+function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+}
+
+// === DESCARREGAR ===
+function downloadImage() {
+    const link = document.createElement('a');
+    const produto = inputProduto.value.trim() || 'produto';
+    const codigo = inputCodigo.value.trim() || 'item';
+    link.download = `${produto}_${codigo}.jpg`;
+    link.href = finalDataUrl;
+    link.click();
+    showToast('Imagem descarregada! ✓');
+}
+
+// === MOSTRAR TOAST ===
+function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// === ATUALIZAR PREVIEW AO VIVO ===
+function updateLivePreview() {
+    const p = inputProduto.value.trim();
+    const c = inputCodigo.value.trim();
+    const t = inputTamanho.value.trim();
+    const pr = inputPreco.value.trim();
+
+    const parts = [];
+    if (p) parts.push(p);
+    if (c) parts.push(c);
+    if (t) parts.push(t);
+
+    if (parts.length > 0) {
+        liveInfo.textContent = parts.join(' | ');
+        liveInfo.classList.remove('placeholder');
+    } else {
+        liveInfo.textContent = 'Produto | Código | Tamanho';
+        liveInfo.classList.add('placeholder');
+    }
+
+    if (pr) {
+        livePrice.textContent = pr;
+        livePrice.classList.remove('placeholder');
+    } else {
+        livePrice.textContent = 'Preço';
+        livePrice.classList.add('placeholder');
+    }
+}
+
+// === EVENT LISTENERS ===
+shutterBtn.addEventListener('click', takePhoto);
+
+switchBtn.addEventListener('click', () => {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    startCamera();
+});
+
+galleryBtn.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            capturedDataUrl = ev.target.result;
+            capturedImage.src = capturedDataUrl;
+            cameraScreen.style.display = 'none';
+            editScreen.style.display = 'flex';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+retakeBtn.addEventListener('click', () => {
+    editScreen.style.display = 'none';
+    cameraScreen.style.display = 'flex';
+    startCamera();
+});
+
+generateBtn.addEventListener('click', generateFinalImage);
+
+backBtn.addEventListener('click', () => {
+    resultScreen.style.display = 'none';
+    editScreen.style.display = 'flex';
+});
+
+downloadBtn.addEventListener('click', downloadImage);
+
+// Atualizar preview ao vivo quando editar
+[inputProduto, inputCodigo, inputTamanho, inputPreco].forEach(input => {
+    input.addEventListener('input', updateLivePreview);
+});
+
+// === INICIAR ===
+startCamera();
+</script>
+
+</body>
+</html>
