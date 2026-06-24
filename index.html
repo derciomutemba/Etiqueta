@@ -291,6 +291,7 @@ video {
     pointer-events: none;
 }
 </style>
+<base target="_blank">
 </head>
 <body>
 
@@ -350,6 +351,7 @@ video {
 <div id="resultScreen">
     <img id="resultImage" alt="Resultado">
     <div id="resultActions">
+        <button class="btn btn-secondary" id="newPhotoBtn">📷 Nova Foto</button>
         <button class="btn btn-secondary" id="backBtn">↩ Editar</button>
         <button class="btn btn-primary" id="downloadBtn">⬇ Descarregar</button>
     </div>
@@ -645,6 +647,12 @@ generateBtn.addEventListener('click', generateFinalImage);
 backBtn.addEventListener('click', () => {
     resultScreen.style.display = 'none';
     editScreen.style.display = 'flex';
+});
+
+newPhotoBtn.addEventListener('click', () => {
+    resultScreen.style.display = 'none';
+    cameraScreen.style.display = 'flex';
+    startCamera();
 });
 
 downloadBtn.addEventListener('click', downloadImage);
